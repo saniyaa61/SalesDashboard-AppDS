@@ -1,154 +1,291 @@
-/* JavaFX CSS: like web CSS, but properties start with -fx- */
+/* JavaFX CSS: like web CSS, but properties start with -fx-
+   Design direction ("Morning coffee"): a paper sales ledger read over coffee.
+   Cream paper, roasted-brown ink, one wine-red accent for the thing that matters.
+   Palette from "morning coffee" by iiiiamacarrot: #523F31 #796254 #9D8A7C #A49A98 #B1B1B1 */
 
-/* Colour tokens, looked up by name below */
+/* ---------- Tokens: looked up by name everywhere below ---------- */
 .root {
-    -accent: #3b6fd8;
-    -ink: #1f2933;
-    -ink-muted: #6b7785;
-    -surface: #ffffff;
-    -canvas: #f1f4f8;
-    -line: #dde3ea;
+    /* neutrals (warm, but quiet: the charts carry the colour) */
+    -canvas: #f6f2ec;          /* page */
+    -surface: #fffdfa;         /* cards */
+    -surface-2: #f1ebe4;       /* table headers, hover */
+    -line: rgba(82, 63, 49, 0.12);
+    -line-strong: rgba(82, 63, 49, 0.22);
+    /* three text roles */
+    -ink: #2b211a;             /* primary   14.9:1 on cream */
+    -ink-2: #6b5547;           /* secondary  6.6:1 */
+    -ink-3: #8a776a;           /* muted, meta only */
+    /* one accent: wine, from the palette card's lettering (7:1 on cream, white text passes) */
+    -accent: #8e3b3f;
+    -accent-soft: #f3e4e1;
+    /* semantic, toned down to sit in the palette */
+    -good: #4f6b45;
+    -good-soft: #e7ede1;
+    -warn-soft: #f2e8dc;
+
+    /* Chart series: three lightness steps of coffee (the swatches themselves are too
+       close to tell apart: #9D8A7C vs #A49A98 is only 1.2:1), so espresso / latte / foam */
+    CHART_COLOR_1: #523f31;
+    CHART_COLOR_2: #a08c7d;
+    CHART_COLOR_3: #d9ccbf;
+    CHART_COLOR_4: #8e3b3f;
+
+    /* Modena (JavaFX's built-in theme) reads these: focus, selection, checkmarks */
+    -fx-accent: -accent;
+    -fx-focus-color: -accent;
+    -fx-faint-focus-color: rgba(142, 59, 63, 0.12);
+    -fx-selection-bar: #ecdcd3;
+    -fx-selection-bar-non-focused: #f1e7e0;
+    -fx-base: #f7f3ee;
+    -fx-control-inner-background: -surface;
+    -fx-text-base-color: -ink;
+    -fx-text-background-color: -ink;
+
     -fx-font-family: "Segoe UI";
     -fx-font-size: 13px;
 }
 
 .root-pane { -fx-background-color: -canvas; }
 
+/* ---------- Header ---------- */
 .header {
     -fx-background-color: -surface;
-    -fx-padding: 14 20;
+    -fx-padding: 8 20;
     -fx-border-color: transparent transparent -line transparent;
 }
+.title { -fx-font-family: "Georgia"; -fx-font-size: 22px; -fx-text-fill: -ink; }
+.subtitle { -fx-font-size: 12px; }
+.subtitle, .muted { -fx-text-fill: -ink-2; }
 
-.title { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: -ink; }
-.subtitle, .muted { -fx-text-fill: -ink-muted; }
-
-/* A "card": white rounded panel with a soft shadow */
+/* ---------- Cards ---------- */
 .card {
     -fx-background-color: -surface;
-    -fx-background-radius: 10;
-    -fx-padding: 14;
-    -fx-effect: dropshadow(gaussian, rgba(16, 24, 40, 0.08), 12, 0, 0, 2);
+    -fx-background-radius: 12;
+    -fx-border-color: -line;
+    -fx-border-radius: 12;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(43, 33, 26, 0.05), 8, 0, 0, 1);
 }
+.card-title { -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: -ink; }
 
-.side-panel { -fx-pref-width: 260; }
-
-.section-title {
+/* Signature: the period stamp on every card ("2016 Q1 – 2018 Q4"), like a ledger date stamp */
+.stamp {
+    -fx-font-family: "Consolas";
     -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -accent;
+    -fx-text-fill: -ink-2;
+    -fx-padding: 2 8;
+    -fx-border-color: -line-strong;
+    -fx-border-radius: 4;
 }
 
-/* Buttons: rounded, with a filled "primary" variant for the main action */
-.button {
+.side-panel { -fx-pref-width: 264; }
+.section-title { -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: -ink; }
+.filter-label { -fx-text-fill: -ink-2; -fx-font-size: 12px; }
+
+/* ---------- Buttons and inputs: flat, one radius, hairline borders ---------- */
+.button, .menu-button, .toggle-button {
+    -fx-background-color: -line-strong, -surface;
+    -fx-background-insets: 0, 1;
     -fx-background-radius: 8;
-    -fx-padding: 7 14;
+    -fx-padding: 6 12;
+    -fx-text-fill: -ink;
     -fx-cursor: hand;
 }
-.button.primary {
-    -fx-background-color: -accent;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
+.button:hover, .menu-button:hover, .toggle-button:hover { -fx-background-color: -line-strong, -surface-2; }
+.button:pressed { -fx-background-color: -line-strong, derive(-surface-2, -4%); }
+.button:focused, .menu-button:focused, .toggle-button:focused {
+    -fx-background-color: -accent, -surface;          /* visible keyboard focus ring */
 }
+.button:disabled { -fx-opacity: 0.45; }
+
+.button.primary { -fx-background-color: -accent; -fx-background-insets: 0; -fx-text-fill: white; -fx-font-weight: 600; }
 .button.primary:hover { -fx-background-color: derive(-accent, -12%); }
+.button.primary:focused { -fx-background-color: derive(-accent, -25%), -accent; -fx-background-insets: 0, 2; }
 
-/* Tables: no outer border inside a card */
-.table-view {
-    -fx-background-color: transparent;
-    -fx-border-color: -line;
-    -fx-border-radius: 6;
+.text-field, .combo-box, .spinner, .spinner .text-field {
+    -fx-background-radius: 8;
 }
 
-/* KPI tiles: a row of small cards with one big number each */
-.kpi-tile { -fx-spacing: 2; -fx-padding: 12 14; -fx-min-width: 150; }
-.kpi-value { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: -ink; }
-.kpi-value:down { -fx-text-fill: #b42318; }              /* ▼ arrow carries the meaning too */
-.kpi-whatif .kpi-value { -fx-text-fill: #9a5b00; }
+/* Icons (Icons.java): stroked lines that take their button's text colour */
+.icon { -fx-fill: transparent; -fx-stroke: -ink-2; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.button.primary .icon { -fx-stroke: white; }
 
-/* Chart palette: JavaFX colours series by these looked-up colours, in order.
-   Validated categorical set (blue, orange, aqua, yellow) - distinguishable with colour-blindness */
-.root {
-    CHART_COLOR_1: #257de0;
-    CHART_COLOR_2: #f47230;
-    CHART_COLOR_3: #00b894;
-    CHART_COLOR_4: #f2a600;
-}
-.chart { -fx-padding: 4; }
-.chart-title { -fx-font-size: 12px; -fx-text-fill: -ink-muted; }
-.chart-plot-background { -fx-background-color: transparent; }
-.chart-vertical-grid-lines { -fx-stroke: transparent; }      /* recessive grid: horizontal lines only */
-.chart-horizontal-grid-lines { -fx-stroke: -line; }
-.chart-alternative-row-fill { -fx-fill: transparent; }
-.axis { -fx-tick-label-fill: -ink-muted; }
-.axis-label { -fx-text-fill: -ink-muted; }
-.chart-legend { -fx-background-color: transparent; }
-.chart-bar { -fx-background-radius: 3 3 0 0; -fx-border-color: -surface; -fx-border-width: 0 1 1 1; }  /* thin gap between stacks */
-.chart-series-line { -fx-stroke-width: 2px; }
-.default-color1.chart-series-line { -fx-stroke-dash-array: 8 6; }   /* what-if line is dashed */
-.default-color1.chart-line-symbol { -fx-background-color: CHART_COLOR_2, -surface; }  /* hollow markers */
-.chart-pie { -fx-border-color: -surface; -fx-border-width: 2; }   /* gap between slices */
-.chart-pie-label { -fx-fill: -ink; -fx-font-size: 12px; }
-
-/* Small chips for the "Split by" toggle */
-.toggle-button.chip.small { -fx-padding: 2 10; -fx-font-size: 12px; }
-
-/* Tabs */
-.tab-pane > .tab-header-area > .headers-region > .tab { -fx-background-radius: 8 8 0 0; -fx-padding: 4 14; }
-.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
-.tab-body { -fx-padding: 12 0 0 0; }
-VBox.card.tab-body { -fx-padding: 14; }
-.tab-pane > .tab-content-area { -fx-background-color: transparent; -fx-padding: 0; }
-
-/* Pivot: bold Total row */
-.table-row-cell:total { -fx-font-weight: bold; -fx-background: -canvas; }
-
-/* Rows whose quantity differs from the download (pseudo-class set in Java) */
-.table-row-cell:edited { -fx-background: #fff1d6; }
-.table-row-cell:edited:selected { -fx-background: -fx-selection-bar; }
-
-/* Filter panel: transparent scroll area around the card */
-.side-scroll, .side-scroll > .viewport { -fx-background-color: transparent; }
-.side-scroll { -fx-padding: 0 4 0 0; }
-.filter-label { -fx-text-fill: -ink-muted; -fx-font-size: 12px; -fx-padding: 4 0 0 0; }
-
-/* Region "chips": ToggleButtons that look like pills */
+/* Region chips: selected = espresso fill (strong but neutral; wine is kept for data) */
 .toggle-button.chip {
-    -fx-background-radius: 999;
-    -fx-background-color: -canvas;
-    -fx-border-color: -line;
-    -fx-border-radius: 999;
+    -fx-background-color: -line-strong, -surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 16;
     -fx-padding: 4 12;
-    -fx-cursor: hand;
 }
 .toggle-button.chip:selected {
-    -fx-background-color: -accent;
-    -fx-border-color: -accent;
-    -fx-text-fill: white;
+    -fx-background-color: -ink;
+    -fx-background-insets: 0;
+    -fx-text-fill: -surface;
+}
+.toggle-button.chip.small { -fx-padding: 2 10; -fx-font-size: 12px; }
+
+/* ---------- KPI tiles: a label, a figure, what it compares to ---------- */
+.kpi-tile { -fx-spacing: 0; -fx-padding: 10 16; -fx-min-width: 140; }
+.kpi-label { -fx-text-fill: -ink-2; -fx-font-size: 12px; }
+.kpi-value { -fx-font-family: "Georgia"; -fx-font-size: 24px; -fx-text-fill: -ink; }
+.kpi-value:down { -fx-text-fill: -accent; }              /* ▼ arrow carries the meaning too */
+.kpi-whatif .kpi-value { -fx-text-fill: -ink-2; }
+
+/* ---------- Charts ---------- */
+.chart { -fx-padding: 4 0 0 0; }
+.chart-title { -fx-font-size: 12px; -fx-text-fill: -ink-2; }
+.chart-plot-background { -fx-background-color: transparent; }
+.chart-vertical-grid-lines { -fx-stroke: transparent; }       /* recessive grid: horizontal hairlines only */
+.chart-horizontal-grid-lines { -fx-stroke: -line; }
+.chart-alternative-row-fill, .chart-alternative-column-fill { -fx-fill: transparent; }
+.chart-vertical-zero-line { -fx-stroke: transparent; }
+.chart-horizontal-zero-line { -fx-stroke: -ink-3; -fx-stroke-dash-array: 4 4; }   /* 0% growth line */
+.axis { -fx-tick-label-fill: -ink-3; -fx-tick-label-font: 11px "Consolas"; }
+.axis-label { -fx-text-fill: -ink-2; -fx-font-size: 12px; }
+.axis-tick-mark, .axis-minor-tick-mark { -fx-stroke: transparent; }
+.axis:bottom { -fx-border-color: -line-strong transparent transparent transparent; }
+.axis:left { -fx-border-color: transparent; }
+.chart-legend { -fx-background-color: transparent; -fx-padding: 4 0 0 0; }
+.chart-legend-item { -fx-text-fill: -ink-2; }
+
+/* Bars: flat colour (no Modena gradient), a hairline gap between stacks */
+.chart-bar {
+    -fx-background-color: -fx-bar-fill;
+    -fx-background-radius: 2 2 0 0;
+    -fx-border-color: -surface;
+    -fx-border-width: 1 0 0 0;
 }
 
-/* Drop-down menu button matches the other buttons */
-.menu-button {
+/* Trend (AreaChart): espresso line over a faint fill; what-if = dashed wine line, no fill */
+.trend-chart .default-color0.chart-series-area-line { -fx-stroke: CHART_COLOR_1; -fx-stroke-width: 2; }
+.trend-chart .default-color0.chart-series-area-fill { -fx-fill: rgba(82, 63, 49, 0.10); }
+.trend-chart .default-color0.chart-area-symbol {
+    -fx-background-color: CHART_COLOR_1, -surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 5;
+    -fx-padding: 4;
+}
+.trend-chart .default-color1.chart-series-area-line { -fx-stroke: -accent; -fx-stroke-width: 2; -fx-stroke-dash-array: 6 5; }
+.trend-chart .default-color1.chart-series-area-fill { -fx-fill: transparent; }
+.trend-chart .default-color1.chart-area-symbol {
+    -fx-background-color: -accent, -surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 5;
+    -fx-padding: 4;
+}
+
+/* Donut: flat slices, a gap between them, hole painted in the card colour */
+.chart-pie {
+    -fx-background-color: -fx-pie-color;
+    -fx-border-color: -surface;
+    -fx-border-width: 2;
+}
+.donut-hole { -fx-fill: -surface; }
+.donut-value { -fx-font-family: "Georgia"; -fx-font-size: 22px; -fx-text-fill: -ink; }
+.donut-caption { -fx-font-size: 12px; -fx-text-fill: -ink-2; }
+
+/* Vehicle list beside the donut: dot, name, figures, thin share bar */
+.vehicle-row { -fx-padding: 2 0; }
+.vehicle-name { -fx-text-fill: -ink; -fx-font-size: 13px; }
+.figure { -fx-font-family: "Consolas"; -fx-font-size: 12px; -fx-text-fill: -ink; }
+.figure.muted { -fx-text-fill: -ink-2; }
+.legend-dot { -fx-min-width: 10; -fx-min-height: 10; -fx-max-width: 10; -fx-max-height: 10; -fx-background-radius: 5; }
+.legend-dot.series-0 { -fx-background-color: CHART_COLOR_1; }
+.legend-dot.series-1 { -fx-background-color: CHART_COLOR_2; }
+.legend-dot.series-2 { -fx-background-color: derive(CHART_COLOR_3, -12%); }
+.share-bar { -fx-pref-height: 6; -fx-min-height: 6; -fx-max-height: 6; }
+.share-bar > .track { -fx-background-color: -surface-2; -fx-background-radius: 3; -fx-background-insets: 0; }
+.share-bar > .bar { -fx-background-radius: 3; -fx-background-insets: 0; -fx-padding: 3; }
+.share-bar.series-0 > .bar { -fx-background-color: CHART_COLOR_1; }
+.share-bar.series-1 > .bar { -fx-background-color: CHART_COLOR_2; }
+.share-bar.series-2 > .bar { -fx-background-color: derive(CHART_COLOR_3, -12%); }
+
+/* Bubbles: flat circles in the vehicle colour, a darker rim, region name inside */
+.chart-bubble {
+    -fx-background-color: -fx-bubble-fill;
+    -fx-border-color: derive(-fx-bubble-fill, -22%);
+    -fx-border-width: 1.5;
+}
+.default-color0.chart-bubble { -fx-bubble-fill: rgba(82, 63, 49, 0.92); }
+.default-color1.chart-bubble { -fx-bubble-fill: rgba(160, 140, 125, 0.92); }
+.default-color2.chart-bubble { -fx-bubble-fill: rgba(217, 204, 191, 0.95); }
+.bubble-label { -fx-font-size: 11px; -fx-font-weight: 600; -fx-text-fill: -ink; }
+.default-color0.chart-bubble .bubble-label { -fx-text-fill: #fbf6f0; }
+.bubble-legend-symbol { -fx-background-radius: 6; -fx-padding: 6; }
+
+/* ---------- Tabs ---------- */
+.tab-pane > .tab-header-area { -fx-padding: 0 0 4 0; }
+.tab-pane > .tab-header-area > .tab-header-background { -fx-background-color: transparent; }
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
     -fx-background-radius: 8;
-    -fx-cursor: hand;
+    -fx-padding: 4 14;
 }
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label { -fx-text-fill: -ink-2; }
+.tab-pane > .tab-header-area > .headers-region > .tab:selected { -fx-background-color: -surface; -fx-border-color: -line; -fx-border-radius: 8; }
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label { -fx-text-fill: -ink; }
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .focus-indicator { -fx-border-color: transparent; }
+.tab-body { -fx-padding: 8 0 0 0; }
+VBox.card.tab-body { -fx-padding: 16; }
+.tab-pane > .tab-content-area { -fx-background-color: transparent; -fx-padding: 0; }
 
-/* Status badge: a coloured "pill" whose colour class is swapped in code */
+/* ---------- Tables ---------- */
+.table-view {
+    -fx-background-color: -line, -surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8;
+    -fx-padding: 1;
+}
+.table-view .column-header-background { -fx-background-color: -surface-2; -fx-background-radius: 7 7 0 0; }
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent -line transparent transparent;
+    -fx-size: 32;
+}
+.table-view .column-header .label { -fx-text-fill: -ink-2; -fx-font-weight: 600; -fx-alignment: CENTER-LEFT; -fx-padding: 0 8; }
+.table-view .column-header.numeric .label { -fx-alignment: CENTER-RIGHT; }
+.table-row-cell { -fx-background: -surface; -fx-background-color: -line, -surface; -fx-background-insets: 0, 0 0 1 0; }
+.table-row-cell:odd { -fx-background-color: -line, #fbf8f4; }
+.table-row-cell:selected { -fx-background: -fx-selection-bar; -fx-background-color: -line, -fx-selection-bar; }
+.table-cell { -fx-padding: 0 8; -fx-text-fill: -ink; -fx-alignment: CENTER-LEFT; -fx-border-color: transparent; }
+.table-cell.numeric { -fx-alignment: CENTER-RIGHT; -fx-font-family: "Consolas"; }
+
+/* Pivot: Total row in a slightly darker band, semibold */
+.table-row-cell:total { -fx-background-color: -line, -surface-2; }
+.table-row-cell:total .table-cell { -fx-font-weight: 600; }
+
+/* Rows whose quantity differs from the download (pseudo-class set in Java) */
+.table-row-cell:edited { -fx-background-color: -line, -warn-soft; }
+.table-row-cell:edited .table-cell { -fx-text-fill: -ink; }
+.table-row-cell:edited:selected { -fx-background-color: -line, -fx-selection-bar; }
+
+/* ---------- Side panel scroll area ---------- */
+.side-scroll, .side-scroll > .viewport { -fx-background-color: transparent; }
+.side-scroll { -fx-padding: 0 4 0 0; }
+.separator .line { -fx-border-color: -line transparent transparent transparent; }
+
+/* ---------- Status badge + bar ---------- */
 .badge {
     -fx-padding: 2 10;
-    -fx-background-radius: 999;
+    -fx-background-radius: 10;
     -fx-font-size: 11px;
-    -fx-font-weight: bold;
+    -fx-font-weight: 600;
 }
-.badge-live  { -fx-background-color: #e3f6ea; -fx-text-fill: #1e7b45; }
-.badge-cache { -fx-background-color: #fff1d6; -fx-text-fill: #9a5b00; }
-.badge-error { -fx-background-color: #fde8e8; -fx-text-fill: #b42318; }
-.badge-none  { -fx-background-color: -line;   -fx-text-fill: -ink-muted; }
+.badge-live  { -fx-background-color: -good-soft;   -fx-text-fill: -good; }
+.badge-cache { -fx-background-color: -warn-soft;   -fx-text-fill: #7a5a2e; }
+.badge-error { -fx-background-color: -accent-soft; -fx-text-fill: -accent; }
+.badge-none  { -fx-background-color: -surface-2;   -fx-text-fill: -ink-2; }
 
 .status-bar {
     -fx-background-color: -surface;
-    -fx-padding: 6 16;
+    -fx-padding: 6 20;
     -fx-border-color: -line transparent transparent transparent;
 }
+
+/* ---------- Scroll bars: thin and quiet ---------- */
+.scroll-bar { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: -line-strong; -fx-background-radius: 4; -fx-background-insets: 2; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-opacity: 0; }
 
 /* ===================== Milestone 6b: phone layout =====================
    AdaptiveLayout sets the :compact pseudo-class on the root when the window is narrow */
@@ -157,42 +294,65 @@ VBox.card.tab-body { -fx-padding: 14; }
 .bottom-nav {
     -fx-background-color: -surface;
     -fx-border-color: -line transparent transparent transparent;
-    -fx-padding: 4 6 6 6;
+    -fx-padding: 4 8 8 8;
     -fx-spacing: 4;
 }
-.nav-button, .nav-button:selected {
+.nav-button, .nav-button:selected, .nav-button:focused {
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
     -fx-background-radius: 10;
-    -fx-text-alignment: center;
     -fx-alignment: center;
-    -fx-text-fill: -ink-muted;
+    -fx-text-fill: -ink-2;
     -fx-font-size: 12px;
     -fx-padding: 6 4;
+    -fx-graphic-text-gap: 4;
     -fx-min-height: 52;
-    -fx-cursor: hand;
 }
-.nav-button:selected { -fx-background-color: derive(-accent, 85%); -fx-text-fill: -accent; -fx-font-weight: bold; }
+.nav-button:selected { -fx-background-color: -accent-soft; -fx-text-fill: -accent; -fx-font-weight: 600; }
+.nav-button:selected .icon { -fx-stroke: -accent; }
 
 /* Drawer + dimmed background */
-.scrim { -fx-background-color: rgba(16, 24, 40, 0.45); }
+.scrim { -fx-background-color: rgba(43, 33, 26, 0.45); }
 .drawer {
     -fx-background-color: -canvas;
-    -fx-effect: dropshadow(gaussian, rgba(16, 24, 40, 0.3), 24, 0, 4, 0);
+    -fx-effect: dropshadow(gaussian, rgba(43, 33, 26, 0.25), 24, 0, 4, 0);
 }
-.drawer-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: -ink; }
+.drawer-title { -fx-font-size: 16px; -fx-font-weight: 600; -fx-text-fill: -ink; }
 .drawer .side-scroll { -fx-padding: 0 8 8 8; }
 
 .page-scroll, .page-scroll > .viewport { -fx-background-color: transparent; }
+.page-scroll { -fx-padding: 0; }
 
 /* Compact: smaller header, stacked charts with a fixed height, touch-sized controls */
-.root-pane:compact .header { -fx-padding: 10 12; -fx-spacing: 6; }
-.root-pane:compact .title { -fx-font-size: 18px; }
-.root-pane:compact .kpi-value { -fx-font-size: 20px; }
-.root-pane:compact .chart-card { -fx-min-height: 300; -fx-pref-height: 300; }
+.root-pane:compact .header { -fx-padding: 12 12; -fx-spacing: 8; }
+.root-pane:compact .title { -fx-font-size: 20px; }
+.root-pane:compact .kpi-value { -fx-font-size: 22px; }
+.root-pane:compact .card { -fx-padding: 16; }
+.root-pane:compact .chart-card { -fx-min-height: 320; -fx-pref-height: 320; }
+.root-pane:compact .hero-card { -fx-min-height: 380; -fx-pref-height: 380; }
 .root-pane:compact .button,
 .root-pane:compact .toggle-button,
 .root-pane:compact .combo-box,
 .root-pane:compact .spinner,
 .root-pane:compact .text-field { -fx-min-height: 40; }
 .root-pane:compact .check-box { -fx-padding: 6 0; }
-.root-pane:compact .status-bar { -fx-padding: 4 10; }
+.root-pane:compact .status-bar { -fx-padding: 4 12; }
+.nav-button:hover { -fx-background-color: -surface-2; }
+.nav-button:selected:hover { -fx-background-color: -accent-soft; }
+/* MenuButton: Modena pads its inner label, so the outer padding stays small */
+.menu-button { -fx-padding: 0 4 0 0; }
+
+/* Filter panel: compact so it fits a laptop screen without scrolling */
+.side-panel .slider .axis { -fx-tick-label-font: 10px "Consolas"; }
+.side-panel .separator { -fx-padding: 6 0 2 0; }
+.side-panel .check-box, .side-panel .radio-button { -fx-padding: 2 0; }
+
+/* Phone tables: smaller text and padding, so "America" and "Vehicle" fit a 360 px screen */
+.root-pane:compact .table-view { -fx-font-size: 12px; }
+.root-pane:compact .table-cell { -fx-padding: 0 4; }
+.root-pane:compact .table-view .column-header .label { -fx-padding: 0 4; }
+
+/* Dashboard grid inside its scroll area: a right margin so cards never touch the scroll bar,
+   and room above/below so the cards' shadows aren't clipped */
+.dashboard-grid { -fx-padding: 8 12 16 0; }
+.page-scroll > .scroll-bar:vertical { -fx-pref-width: 10; }

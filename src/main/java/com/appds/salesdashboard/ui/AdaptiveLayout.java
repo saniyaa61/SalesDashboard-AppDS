@@ -14,6 +14,7 @@ import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
@@ -45,7 +46,9 @@ import javafx.util.Duration;
 public class AdaptiveLayout {
 
     public static final double COMPACT_BELOW = 760;
-    private static final double PHONE_WIDTH = 420;
+    // iPhone 16 Pro Max screen: 440 x 956 points (JavaFX sizes are in points, so this is 1:1)
+    private static final double PHONE_WIDTH = 440;
+    private static final double PHONE_HEIGHT = 956;
     private static final double DRAWER_WIDTH = 300;
     private static final PseudoClass COMPACT = PseudoClass.getPseudoClass("compact");
 
@@ -58,7 +61,7 @@ public class AdaptiveLayout {
     private final TilePane kpiRow;
     private final Node tabs;
     private final GridPane grid;
-    private final List<Node> gridCards;        // bar, line, pie, pivot - in grid order
+    private final List<Node> gridCards;        // bubble, donut, trend, bar, pivot
     private final Tab recordsTab;
     private final Node recordsCard;
     private final Node statusBar;
@@ -77,14 +80,15 @@ public class AdaptiveLayout {
     private final VBox drawerBody = new VBox();
     private final VBox compactBottom;
     private final ToggleGroup navGroup = new ToggleGroup();
-    private final ToggleButton overviewTab = navButton("⌂", "Overview", Page.OVERVIEW);
-    private final ToggleButton chartsTab = navButton("▥", "Charts", Page.CHARTS);
-    private final ToggleButton tableTab = navButton("☰", "Table", Page.TABLE);
+    private final ToggleButton overviewTab = navButton(Icons.HOME, "Overview", Page.OVERVIEW);
+    private final ToggleButton chartsTab = navButton(Icons.CHART, "Charts", Page.CHARTS);
+    private final ToggleButton tableTab = navButton(Icons.LIST, "Table", Page.TABLE);
 
     private final BooleanProperty compact = new SimpleBooleanProperty(false);
     private boolean drawerOpen;
     private double savedWidth;
     private double savedHeight;
+    private boolean savedMaximized;
 
     public AdaptiveLayout(BorderPane root, Node filterPane, VBox desktopCenter, TilePane kpiRow, Node tabs,
                           GridPane grid, List<Node> gridCards, Tab recordsTab, Node recordsCard, Node statusBar) {
@@ -104,7 +108,7 @@ public class AdaptiveLayout {
         drawerTitle.getStyleClass().add("drawer-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Button close = new Button("✕");
+        Button close = new Button("", Icons.of(Icons.CLOSE));
         close.setOnAction(e -> closeDrawer());
         HBox drawerHeader = new HBox(8, drawerTitle, spacer, close);
         drawerHeader.setAlignment(Pos.CENTER_LEFT);
@@ -124,7 +128,8 @@ public class AdaptiveLayout {
         compactCenter = new StackPane(pageHost, drawerLayer);
 
         // --- Bottom tab bar: three pages + a Filters button that opens the drawer ---
-        Button filtersTab = new Button("⚙\nFilters");
+        Button filtersTab = new Button("Filters", Icons.of(Icons.SLIDERS));
+        filtersTab.setContentDisplay(ContentDisplay.TOP);
         filtersTab.getStyleClass().add("nav-button");
         filtersTab.setOnAction(e -> openDrawer());
         HBox nav = new HBox(overviewTab, chartsTab, tableTab, filtersTab);
@@ -186,14 +191,20 @@ public class AdaptiveLayout {
         toggle.selectedProperty().addListener((obs, was, phone) -> {
             Stage stage = (Stage) root.getScene().getWindow();
             if (phone) {
+                savedMaximized = stage.isMaximized();
+                stage.setMaximized(false);                  // a maximized window ignores setWidth
                 savedWidth = stage.getWidth();
                 savedHeight = stage.getHeight();
+                // The window frame is extra: size the SCENE (the content) to the phone screen
+                double frameW = stage.getWidth() - root.getScene().getWidth();
+                double frameH = stage.getHeight() - root.getScene().getHeight();
                 Rectangle2D screen = Screen.getPrimary().getVisualBounds();
-                stage.setWidth(PHONE_WIDTH);
-                stage.setHeight(Math.min(860, screen.getHeight() * 0.9));
+                stage.setWidth(PHONE_WIDTH + frameW);
+                stage.setHeight(Math.min(PHONE_HEIGHT + frameH, screen.getHeight()));   // shorter only if the monitor is
             } else {
                 stage.setWidth(savedWidth);
                 stage.setHeight(savedHeight);
+                stage.setMaximized(savedMaximized);
             }
             stage.centerOnScreen();
         });
@@ -210,8 +221,8 @@ public class AdaptiveLayout {
             recordsTab.setContent(null);
             drawerBody.getChildren().setAll(filterPane);
             VBox.setVgrow(filterPane, Priority.ALWAYS);
-            overviewPage.getChildren().setAll(kpiRow, gridCards.get(2), gridCards.get(3));   // tiles, pie, pivot
-            chartsPage.getChildren().setAll(gridCards.get(0), gridCards.get(1));             // bar, line
+            overviewPage.getChildren().setAll(kpiRow, gridCards.get(1), gridCards.get(4));   // tiles, donut, pivot
+            chartsPage.getChildren().setAll(gridCards.get(0), gridCards.get(2), gridCards.get(3));   // bubble, trend, bar
             tablePage.getChildren().setAll(recordsCard);
             VBox.setVgrow(recordsCard, Priority.ALWAYS);
             root.setCenter(compactCenter);
@@ -293,8 +304,9 @@ public class AdaptiveLayout {
         return sp;
     }
 
-    private ToggleButton navButton(String icon, String text, Page page) {
-        ToggleButton b = new ToggleButton(icon + "\n" + text);
+    private ToggleButton navButton(String iconPath, String text, Page page) {
+        ToggleButton b = new ToggleButton(text, Icons.of(iconPath));
+        b.setContentDisplay(ContentDisplay.TOP);          // icon above the word
         b.setUserData(page);
         b.setToggleGroup(navGroup);
         b.getStyleClass().add("nav-button");

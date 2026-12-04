@@ -21,6 +21,8 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -42,7 +44,7 @@ public class FilterPanel extends VBox {
     public FilterPanel(SalesFilter filter, WhatIfScenario whatIf) {
         this.filter = filter;
         this.whatIf = whatIf;
-        setSpacing(10);
+        setSpacing(0);                        // spacing comes from the gap() regions between groups
         getChildren().add(new Label("Loading filters…"));
     }
 
@@ -60,27 +62,48 @@ public class FilterPanel extends VBox {
     private void rebuild() {
         List<Node> nodes = new ArrayList<>();
 
-        nodes.add(heading("FILTERS"));
-        nodes.add(subheading("Years"));
-        nodes.add(yearCheckBoxes());
-        nodes.add(subheading("Regions"));
-        nodes.add(regionToggles());
-        nodes.add(subheading("Vehicle"));
-        nodes.add(vehicleCombo());
-        nodes.add(subheading("Quarters"));
-        nodes.add(quarterRange());
+        // Each label sits with its control in a group; equal stretchy gaps go BETWEEN groups,
+        // so the panel fills the full height of the window with even spacing
+        nodes.add(heading("Filters"));
+        nodes.add(gap());
+        nodes.add(group(subheading("Years"), yearCheckBoxes()));
+        nodes.add(gap());
+        nodes.add(group(subheading("Regions"), regionToggles()));
+        nodes.add(gap());
+        nodes.add(group(subheading("Vehicle"), vehicleCombo()));
+        nodes.add(gap());
+        nodes.add(group(subheading("Quarters"), quarterRange()));
+        nodes.add(gap());
         nodes.add(resetFiltersButton());
 
+        nodes.add(gap());
         nodes.add(new Separator());
+        nodes.add(gap());
 
-        nodes.add(heading("WHAT-IF"));
-        nodes.add(subheading("Sales growth %"));
-        nodes.addAll(growthControls());
-        nodes.add(subheading("Apply growth to"));
-        nodes.add(scopeControls());
+        nodes.add(heading("What-if"));
+        nodes.add(gap());
+        nodes.add(group(growthControls().toArray(Node[]::new)));
+        nodes.add(gap());
+        nodes.add(group(subheading("Apply growth to"), scopeControls()));
+        nodes.add(gap());
         nodes.add(clearWhatIfButton());
 
         getChildren().setAll(nodes);
+    }
+
+    private static VBox group(Node... children) {
+        VBox box = new VBox(8, children);
+        return box;
+    }
+
+    // A gap that grows with the window: at least 12 px, at most 32 px
+    private static Region gap() {
+        Region gap = new Region();
+        gap.setMinHeight(12);
+        gap.setPrefHeight(12);
+        gap.setMaxHeight(32);
+        VBox.setVgrow(gap, Priority.ALWAYS);
+        return gap;
     }
 
     // --- Filters ----------------------------------------------------------
@@ -143,7 +166,11 @@ public class FilterPanel extends VBox {
         from.setPrefWidth(76);
         to.setPrefWidth(76);
 
-        HBox row = new HBox(8, new Label("Q"), from, new Label("to  Q"), to);
+        Label q = new Label("Q");
+        Label toQ = new Label("to  Q");
+        q.setMinWidth(Region.USE_PREF_SIZE);              // labels keep their text; the spinners shrink
+        toQ.setMinWidth(Region.USE_PREF_SIZE);
+        HBox row = new HBox(8, q, from, toQ, to);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
@@ -179,11 +206,17 @@ public class FilterPanel extends VBox {
         factory.valueProperty().bindBidirectional(whatIf.growthAsObjectProperty());
         Spinner<Double> spinner = new Spinner<>(factory);
         spinner.setEditable(true);
-        spinner.setPrefWidth(96);
+        spinner.setPrefWidth(84);
 
-        HBox spinnerRow = new HBox(8, spinner, new Label("%"));
+        // The label and the spinner share one row, so the panel fits a laptop screen without scrolling
+        Label label = subheading("Sales growth");
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        Label percent = new Label("%");
+        percent.setMinWidth(Region.USE_PREF_SIZE);
+        HBox spinnerRow = new HBox(6, label, gap, spinner, percent);
         spinnerRow.setAlignment(Pos.CENTER_LEFT);
-        return List.of(slider, spinnerRow);
+        return List.of(spinnerRow, slider);
     }
 
     // RadioButtons in a ToggleGroup (only one can be on); the vehicle ComboBox
@@ -218,7 +251,9 @@ public class FilterPanel extends VBox {
         target.disableProperty().bind(one.selectedProperty().not());
         target.setMaxWidth(Double.MAX_VALUE);
 
-        return new VBox(6, all, new HBox(8, one, target));
+        HBox oneRow = new HBox(8, one, target);
+        oneRow.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(6, all, oneRow);
     }
 
     private Node clearWhatIfButton() {

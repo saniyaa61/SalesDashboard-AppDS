@@ -20,10 +20,9 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.chart.AreaChart?>
 <?import javafx.scene.chart.CategoryAxis?>
-<?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
-<?import javafx.scene.chart.PieChart?>
 <?import javafx.scene.chart.StackedBarChart?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
@@ -37,7 +36,11 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
+<!-- Our own chart classes (in the ui package): a donut and a bubble chart with round bubbles -->
+<?import com.appds.salesdashboard.ui.DonutChart?>
+<?import com.appds.salesdashboard.ui.RoundBubbleChart?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:id="rootPane" fx:controller="com.appds.salesdashboard.ui.DashboardController"
@@ -47,9 +50,10 @@
     <top>
         <!-- minWidth="-Infinity" (USE_PREF_SIZE): buttons never shrink below their text; the title (minWidth 0) gives way first -->
         <HBox styleClass="header" alignment="CENTER_LEFT" spacing="12">
-            <VBox minWidth="0">
-                <Label fx:id="titleLabel" text="Vehicle Sales Dashboard" styleClass="title"/>
-                <Label fx:id="subtitleLabel" text="SGetSales · Years × Quarters × Regions × Vehicles" styleClass="subtitle"/>
+            <VBox minWidth="0" spacing="0" alignment="CENTER_LEFT">
+                <Label fx:id="titleLabel" text="Vehicle sales" styleClass="title"/>
+                <!-- Bound in Java: the period and counts of the rows on screen -->
+                <Label fx:id="subtitleLabel" styleClass="subtitle"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
             <!-- Milestone 6b: shrink the window to phone size and back -->
@@ -73,7 +77,7 @@
 
     <!-- LEFT: filter + what-if panel. Empty here: FilterPanel builds the controls at run-time -->
     <left>
-        <ScrollPane fx:id="filterScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="side-scroll">
+        <ScrollPane fx:id="filterScroll" fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="side-scroll">
             <BorderPane.margin><Insets top="16" left="16" bottom="16"/></BorderPane.margin>
             <VBox fx:id="filterHost" styleClass="card, side-panel"/>
         </ScrollPane>
@@ -81,103 +85,136 @@
 
     <!-- CENTER: KPI tiles on top, then tabs: Dashboard (charts + pivot) and Records (editable table) -->
     <center>
-        <VBox fx:id="desktopCenter" spacing="14">
+        <VBox fx:id="desktopCenter" spacing="12">
             <BorderPane.margin><Insets topRightBottomLeft="16"/></BorderPane.margin>
 
             <!-- KPI tiles: each value is a binding on the filtered list (and the what-if scenario) -->
             <!-- TilePane: equal-width tiles; 5 per row on desktop, 2 on a phone (set in AdaptiveLayout) -->
-            <TilePane fx:id="kpiRow" hgap="14" vgap="14" prefColumns="5">
+            <TilePane fx:id="kpiRow" hgap="12" vgap="12" prefColumns="5">
                 <VBox styleClass="card, kpi-tile">
-                    <Label text="UNITS SOLD" styleClass="section-title"/>
+                    <Label text="Units sold" styleClass="kpi-label"/>
                     <Label fx:id="totalUnitsLabel" text="–" styleClass="kpi-value"/>
                     <Label fx:id="rowsLabel" styleClass="muted"/>
                 </VBox>
                 <VBox styleClass="card, kpi-tile">
-                    <Label text="YEAR ON YEAR" styleClass="section-title"/>
+                    <Label text="Year on year" styleClass="kpi-label"/>
                     <Label fx:id="yoyLabel" text="–" styleClass="kpi-value"/>
                     <Label fx:id="yoyCaption" styleClass="muted"/>
                 </VBox>
                 <VBox styleClass="card, kpi-tile">
-                    <Label text="TOP REGION" styleClass="section-title"/>
+                    <Label text="Top region" styleClass="kpi-label"/>
                     <Label fx:id="topRegionLabel" text="–" styleClass="kpi-value"/>
                     <Label fx:id="topRegionCaption" styleClass="muted"/>
                 </VBox>
                 <VBox styleClass="card, kpi-tile">
-                    <Label text="TOP VEHICLE" styleClass="section-title"/>
+                    <Label text="Top vehicle" styleClass="kpi-label"/>
                     <Label fx:id="topVehicleLabel" text="–" styleClass="kpi-value"/>
                     <Label fx:id="topVehicleCaption" styleClass="muted"/>
                 </VBox>
                 <VBox styleClass="card, kpi-tile, kpi-whatif">
-                    <Label text="WHAT-IF" styleClass="section-title"/>
+                    <Label text="What-if" styleClass="kpi-label"/>
                     <Label fx:id="whatIfLabel" text="Off" styleClass="kpi-value"/>
-                    <Label fx:id="whatIfCaption" text="Move the growth slider" styleClass="muted"/>
+                    <Label fx:id="whatIfCaption" text="Use the slider" styleClass="muted"/>
                 </VBox>
             </TilePane>
 
             <TabPane fx:id="mainTabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                 <tabs>
-                    <!-- TAB 1: charts + pivot in a 2 x 2 grid -->
+                    <!-- TAB 1: the charts. Scrolls, so each chart keeps a readable height -->
                     <Tab text="Dashboard">
-                        <GridPane fx:id="dashboardGrid" hgap="14" vgap="14" styleClass="tab-body">
-                            <columnConstraints>
-                                <ColumnConstraints percentWidth="50"/>
-                                <ColumnConstraints percentWidth="50"/>
-                            </columnConstraints>
-                            <rowConstraints>
-                                <RowConstraints percentHeight="50" vgrow="ALWAYS"/>
-                                <RowConstraints percentHeight="50" vgrow="ALWAYS"/>
-                            </rowConstraints>
+                        <ScrollPane fx:id="dashboardScroll" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <GridPane fx:id="dashboardGrid" hgap="16" vgap="16" styleClass="dashboard-grid">
+                                <columnConstraints>
+                                    <ColumnConstraints percentWidth="58"/>
+                                    <ColumnConstraints percentWidth="42"/>
+                                </columnConstraints>
+                                <rowConstraints>
+                                    <RowConstraints minHeight="400" prefHeight="400"/>   <!-- fixed: charts keep a comfortable size; the tab scrolls -->
+                                    <RowConstraints minHeight="340" prefHeight="340"/>
+                                    <RowConstraints/>
+                                </rowConstraints>
 
-                            <VBox fx:id="barCard" styleClass="card, chart-card" spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                                <HBox spacing="6" alignment="CENTER_LEFT">
-                                    <Label text="BY YEAR" styleClass="section-title"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label text="Split by" styleClass="muted"/>
-                                    <fx:define><ToggleGroup fx:id="stackGroup"/></fx:define>
-                                    <ToggleButton fx:id="stackRegionButton" text="Region" toggleGroup="$stackGroup" selected="true" styleClass="chip, small"/>
-                                    <ToggleButton fx:id="stackVehicleButton" text="Vehicle" toggleGroup="$stackGroup" styleClass="chip, small"/>
-                                </HBox>
-                                <StackedBarChart fx:id="barChart" VBox.vgrow="ALWAYS" legendSide="BOTTOM">
-                                    <xAxis><CategoryAxis/></xAxis>
-                                    <yAxis><NumberAxis label="Units"/></yAxis>
-                                </StackedBarChart>
-                            </VBox>
+                                <!-- The main chart (the "moment"): one bubble per region x vehicle -->
+                                <VBox fx:id="bubbleCard" styleClass="card, chart-card, hero-card" spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Label text="Where are we growing?" styleClass="card-title" minWidth="0"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label styleClass="stamp" minWidth="-Infinity"/>
+                                    </HBox>
+                                    <!-- wrapText: on a phone the note runs onto a second line instead of being cut off -->
+                                    <Label fx:id="bubbleNote" styleClass="muted" wrapText="true"/>
+                                    <StackPane VBox.vgrow="ALWAYS">
+                                        <RoundBubbleChart fx:id="bubbleChart" legendSide="BOTTOM">
+                                            <xAxis><NumberAxis/></xAxis>
+                                            <yAxis><NumberAxis/></yAxis>
+                                        </RoundBubbleChart>
+                                        <Label fx:id="bubbleHint" text="Tick at least two years to compare growth" styleClass="muted" visible="false"/>
+                                    </StackPane>
+                                </VBox>
 
-                            <VBox fx:id="lineCard" styleClass="card, chart-card" spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                                <Label text="QUARTERLY TREND" styleClass="section-title"/>
-                                <LineChart fx:id="lineChart" title="Units per quarter: actual vs what-if" VBox.vgrow="ALWAYS" legendSide="BOTTOM">
-                                    <xAxis><CategoryAxis/></xAxis>
-                                    <yAxis><NumberAxis label="Units"/></yAxis>
-                                </LineChart>
-                            </VBox>
+                                <VBox fx:id="pieCard" styleClass="card, chart-card" spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Label text="Vehicle mix" styleClass="card-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label styleClass="stamp"/>
+                                    </HBox>
+                                    <Label text="Click a vehicle to filter the dashboard" styleClass="muted"/>
+                                    <HBox spacing="16" alignment="CENTER_LEFT" VBox.vgrow="ALWAYS">
+                                        <DonutChart fx:id="pieChart" legendVisible="false" labelsVisible="false" prefWidth="220" minWidth="120" HBox.hgrow="SOMETIMES"/>
+                                        <!-- Rows built in ChartPresenter: colour dot, name, units, share bar -->
+                                        <VBox fx:id="vehicleList" spacing="14" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS" minWidth="150"/>
+                                    </HBox>
+                                </VBox>
 
-                            <VBox fx:id="pieCard" styleClass="card, chart-card" spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                                <HBox spacing="6" alignment="CENTER_LEFT">
-                                    <Label text="VEHICLE SHARE" styleClass="section-title"/>
-                                    <Region HBox.hgrow="ALWAYS"/>
-                                    <Label text="Click a slice to filter" styleClass="muted"/>
-                                </HBox>
-                                <PieChart fx:id="pieChart" legendVisible="false" labelsVisible="true" VBox.vgrow="ALWAYS"/>
-                            </VBox>
+                                <VBox fx:id="lineCard" styleClass="card, chart-card" spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Label text="Units per quarter" styleClass="card-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label styleClass="stamp"/>
+                                    </HBox>
+                                    <AreaChart fx:id="lineChart" styleClass="trend-chart" VBox.vgrow="ALWAYS" legendSide="BOTTOM">
+                                        <xAxis><CategoryAxis/></xAxis>
+                                        <yAxis><NumberAxis/></yAxis>
+                                    </AreaChart>
+                                </VBox>
 
-                            <VBox fx:id="pivotCard" styleClass="card, chart-card" spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                                <Label text="PIVOT · UNITS BY YEAR" styleClass="section-title"/>
-                                <TableView fx:id="pivotTable" VBox.vgrow="ALWAYS">
-                                    <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
-                                    <placeholder><Label text="No rows match the filters" styleClass="muted"/></placeholder>
-                                </TableView>
-                            </VBox>
-                        </GridPane>
+                                <VBox fx:id="barCard" styleClass="card, chart-card" spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Label text="Units by year" styleClass="card-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <fx:define><ToggleGroup fx:id="stackGroup"/></fx:define>
+                                        <ToggleButton fx:id="stackRegionButton" text="Region" toggleGroup="$stackGroup" selected="true" styleClass="chip, small"/>
+                                        <ToggleButton fx:id="stackVehicleButton" text="Vehicle" toggleGroup="$stackGroup" styleClass="chip, small"/>
+                                    </HBox>
+                                    <StackedBarChart fx:id="barChart" VBox.vgrow="ALWAYS" legendSide="BOTTOM" categoryGap="24">
+                                        <xAxis><CategoryAxis/></xAxis>
+                                        <yAxis><NumberAxis/></yAxis>
+                                    </StackedBarChart>
+                                </VBox>
+
+                                <VBox fx:id="pivotCard" styleClass="card, pivot-card" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2">
+                                    <HBox spacing="8" alignment="CENTER_LEFT">
+                                        <Label text="Pivot: units by year" styleClass="card-title"/>
+                                        <Region HBox.hgrow="ALWAYS"/>
+                                        <Label styleClass="stamp"/>
+                                    </HBox>
+                                    <TableView fx:id="pivotTable">
+                                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
+                                        <placeholder><Label text="No rows match the filters" styleClass="muted"/></placeholder>
+                                    </TableView>
+                                </VBox>
+                            </GridPane>
+                        </ScrollPane>
                     </Tab>
 
                     <!-- TAB 2: FilteredList -> SortedList -> TableView, with CrUD buttons -->
                     <Tab fx:id="recordsTab" text="Records">
-                        <VBox fx:id="recordsCard" styleClass="card, tab-body" spacing="10">
+                        <VBox fx:id="recordsCard" styleClass="card, tab-body" spacing="12">
                             <!-- FlowPane wraps onto a second line when narrow (phone layout) -->
                             <FlowPane hgap="8" vgap="8" alignment="CENTER_LEFT">
-                                <Label text="SALES RECORDS" styleClass="section-title" minWidth="120"/>
-                                <TextField fx:id="searchField" promptText="Search: asia, 2017, q3, evora…" prefWidth="210"/>
-                                <Button fx:id="addButton" text="+ Add row" onAction="#handleAddRow"/>
+                                <Label text="Sales records" styleClass="card-title" minWidth="120"/>
+                                <TextField fx:id="searchField" promptText="Search" prefWidth="210"/>
+                                <Button fx:id="addButton" text="Add row" onAction="#handleAddRow"/>
                                 <Button fx:id="deleteButton" text="Delete" onAction="#handleDeleteRow"/>
                                 <Button fx:id="resetButton" text="Reset edits" onAction="#handleResetEdits"/>
                             </FlowPane>
@@ -191,18 +228,18 @@
                                 <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS"/></columnResizePolicy>
                                 <columns>
                                     <!-- PropertyValueFactory "year" finds Sale.yearProperty() -->
-                                    <TableColumn text="Year" editable="false"><cellValueFactory><PropertyValueFactory property="year"/></cellValueFactory></TableColumn>
-                                    <TableColumn text="Quarter" editable="false"><cellValueFactory><PropertyValueFactory property="qtr"/></cellValueFactory></TableColumn>
-                                    <TableColumn text="Region" editable="false"><cellValueFactory><PropertyValueFactory property="region"/></cellValueFactory></TableColumn>
-                                    <TableColumn text="Vehicle" editable="false"><cellValueFactory><PropertyValueFactory property="vehicle"/></cellValueFactory></TableColumn>
-                                    <TableColumn fx:id="quantityColumn" text="Quantity ✎">
+                                    <TableColumn text="Year" editable="false" prefWidth="60"><cellValueFactory><PropertyValueFactory property="year"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Quarter" editable="false" prefWidth="56"><cellValueFactory><PropertyValueFactory property="qtr"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Region" editable="false" prefWidth="84"><cellValueFactory><PropertyValueFactory property="region"/></cellValueFactory></TableColumn>
+                                    <TableColumn text="Vehicle" editable="false" prefWidth="76"><cellValueFactory><PropertyValueFactory property="vehicle"/></cellValueFactory></TableColumn>
+                                    <TableColumn fx:id="quantityColumn" text="Quantity ✎" styleClass="numeric" prefWidth="76">
                                         <cellValueFactory><PropertyValueFactory property="quantity"/></cellValueFactory>
                                     </TableColumn>
                                     <!-- Shown only while a what-if is active (visible is bound in Java) -->
-                                    <TableColumn fx:id="projectedColumn" text="What-if" editable="false" minWidth="90"/>
+                                    <TableColumn fx:id="projectedColumn" text="What-if" editable="false" minWidth="90" styleClass="numeric"/>
                                 </columns>
                             </TableView>
-                            <Label fx:id="changeLabel" text="Double-click a quantity to edit it. Edited rows turn amber." styleClass="muted"/>
+                            <Label fx:id="changeLabel" text="Double-click a quantity to edit it. Edited rows are highlighted." styleClass="muted"/>
                         </VBox>
                     </Tab>
                 </tabs>
@@ -212,11 +249,11 @@
 
     <!-- BOTTOM: status bar (live / cached / loading) -->
     <bottom>
-        <HBox fx:id="statusBar" styleClass="status-bar" alignment="CENTER_LEFT" spacing="10">
-            <Label fx:id="sourceBadge" styleClass="badge" minWidth="-Infinity"/>   <!-- LIVE / OFFLINE COPY -->
-            <Label fx:id="statusLabel" text="Starting…"/>
+        <HBox fx:id="statusBar" styleClass="status-bar" alignment="CENTER_LEFT" spacing="12">
+            <Label fx:id="sourceBadge" styleClass="badge" minWidth="-Infinity"/>   <!-- Live / Offline copy -->
+            <Label fx:id="statusLabel" text="Starting…" wrapText="true" minWidth="0"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="courseLabel" text="6529CSQR · CW2" styleClass="muted"/>
+            <Label fx:id="courseLabel" text="Saniya Bharde · 6529CSQR · CW2" styleClass="muted" minWidth="-Infinity"/>
         </HBox>
     </bottom>
 </BorderPane>

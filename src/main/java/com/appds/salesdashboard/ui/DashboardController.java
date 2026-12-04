@@ -23,6 +23,9 @@ import java.util.Optional;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.IntegerBinding;
+import javafx.beans.binding.StringBinding;
+import java.util.Comparator;
+import javafx.scene.Node;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -56,8 +59,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.TilePane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
-import javafx.scene.chart.LineChart;
-import javafx.scene.chart.PieChart;
+import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.StackedBarChart;
 import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.VBox;
@@ -96,6 +98,7 @@ public class DashboardController {
     @FXML private TilePane kpiRow;
     @FXML private TabPane mainTabs;
     @FXML private GridPane dashboardGrid;
+    @FXML private VBox bubbleCard;
     @FXML private VBox barCard;
     @FXML private VBox lineCard;
     @FXML private VBox pieCard;
@@ -121,8 +124,12 @@ public class DashboardController {
 
     // Dashboard tab (Milestone 6)
     @FXML private StackedBarChart<String, Number> barChart;
-    @FXML private LineChart<String, Number> lineChart;
-    @FXML private PieChart pieChart;
+    @FXML private AreaChart<String, Number> lineChart;     // quarterly trend (area + dashed what-if)
+    @FXML private DonutChart pieChart;                     // vehicle mix
+    @FXML private VBox vehicleList;
+    @FXML private RoundBubbleChart bubbleChart;            // growth bubbles (bonus chart)
+    @FXML private Label bubbleNote;
+    @FXML private Label bubbleHint;
     @FXML private TableView<ChartPresenter.PivotRow> pivotTable;
     @FXML private ToggleGroup stackGroup;
     @FXML private ToggleButton stackVehicleButton;
@@ -177,7 +184,7 @@ public class DashboardController {
         setUpCharts();
         bindCrudControls();
         setUpAdaptiveLayout();
-        setBadge("CONNECTING", "badge-none");
+        setBadge("Connecting", "badge-none");
         loadService.start();   // first load as soon as the dashboard opens
     }
 
@@ -219,7 +226,7 @@ public class DashboardController {
             Throwable error = loadService.getException();
             idleStatus.set("Load failed: " + SalesRepository.reason(error).replace('\n', ' '));
             if (sales.isEmpty()) {
-                setBadge("NO DATA", "badge-error");   // otherwise keep showing the last good data
+                setBadge("No data", "badge-error");   // otherwise keep showing the last good data
             }
             showError("Could not load sales data", error);
         });
@@ -233,12 +240,12 @@ public class DashboardController {
         int n = result.records().size();
 
         if (result.origin() == LoadResult.Origin.LIVE) {
-            setBadge("LIVE", "badge-live");
+            setBadge("Live", "badge-live");
             idleStatus.set(String.format("Live data · %d records at %s (%.1fs)%s",
                     n, TIME.format(result.dataTime()), elapsedSeconds(),
-                    result.hasWarning() ? " · ⚠ " + result.warning() : ""));
+                    result.hasWarning() ? " · Warning: " + result.warning() : ""));
         } else {
-            setBadge("OFFLINE COPY", "badge-cache");
+            setBadge("Offline copy", "badge-cache");
             idleStatus.set(String.format("Offline copy · %d records saved %s (%s) · %s",
                     n, DAY_TIME.format(result.dataTime()), age(result.dataTime()), result.warning()));
         }
@@ -302,6 +309,7 @@ public class DashboardController {
     private void setUpFilters() {
         filterPanel = new FilterPanel(filter, whatIf);
         filterHost.getChildren().setAll(filterPanel);
+        VBox.setVgrow(filterPanel, javafx.scene.layout.Priority.ALWAYS);   // the panel fills the card's full height
         filterPanel.disableProperty().bind(loadService.runningProperty());
 
         // Rebuild the controls when the data brings new values (e.g. a 2019 forecast row)
@@ -428,10 +436,13 @@ public class DashboardController {
     }
 
     private void setUpCharts() {
-        // Clicking a pie slice sets (or clears) the vehicle filter - the ComboBox follows via its binding
-        chartPresenter = new ChartPresenter(barChart, lineChart, pieChart, pivotTable, vehicle ->
+        // Clicking a donut slice, a vehicle row or a bubble sets (or clears) the vehicle filter -
+        // the ComboBox follows via its binding
+        chartPresenter = new ChartPresenter(barChart, lineChart, pieChart, vehicleList,
+                bubbleChart, bubbleNote, bubbleHint, pivotTable, vehicle ->
                 filter.vehicleProperty().set(vehicle.equals(filter.vehicleProperty().get())
                         ? SalesFilter.ALL_VEHICLES : vehicle));
+        bindPeriodStamps();
 
         // Keep exactly one "Split by" toggle selected (clicking the active one would deselect it)
         stackGroup.selectedToggleProperty().addListener((obs, was, now) -> {
@@ -451,22 +462,57 @@ public class DashboardController {
         whatIf.targetVehicleProperty().addListener((obs, was, now) -> requestRedraw());
     }
 
+    // The period the visible rows cover, e.g. "2016 Q1 – 2018 Q4" (a field, so it lives as long as the controller)
+    private StringBinding periodText;
+
+    // Design signature: every card carries a small stamp of the period its numbers cover.
+    // One binding feeds them all, so a filter changes every stamp at once.
+    private void bindPeriodStamps() {
+        Comparator<Sale> byPeriod = Comparator.comparingInt(Sale::getYear).thenComparingInt(Sale::getQtr);
+        periodText = Bindings.createStringBinding(() -> {
+            Optional<Sale> first = filtered.stream().min(byPeriod);
+            Optional<Sale> last = filtered.stream().max(byPeriod);
+            return first.isEmpty() ? "No data"
+                    : SalesAnalytics.period(first.get()) + " – " + SalesAnalytics.period(last.get());
+        }, filtered);
+        for (Node stamp : dashboardGrid.lookupAll(".stamp")) {    // finds the cards' stamp labels by CSS class
+            ((Label) stamp).textProperty().bind(periodText);
+        }
+        subtitleLabel.textProperty().bind(Bindings.createStringBinding(() -> "Units sold · " + periodText.get()
+                + " · " + count(SalesAnalytics.distinct(filtered, Sale::getRegion).size(), "region")
+                + " · " + count(SalesAnalytics.distinct(filtered, Sale::getVehicle).size(), "vehicle"),
+                periodText, filtered));
+    }
+
+    private static String count(int n, String noun) {      // "1 vehicle", "3 vehicles"
+        return n + " " + noun + (n == 1 ? "" : "s");
+    }
+
     // =====================================================================
     //  Milestone 6b: mobile-style adaptive layout
     // =====================================================================
 
     private void setUpAdaptiveLayout() {
         AdaptiveLayout layout = new AdaptiveLayout(rootPane, filterScroll, desktopCenter, kpiRow, mainTabs,
-                dashboardGrid, List.of(barCard, lineCard, pieCard, pivotCard), recordsTab, recordsCard, statusBar);
+                dashboardGrid, List.of(bubbleCard, pieCard, lineCard, barCard, pivotCard),
+                recordsTab, recordsCard, statusBar);
         layout.desktopOnly(subtitleLabel, testMenu, courseLabel);   // too wide for a phone screen
-        layout.shortTextWhenCompact(titleLabel, "Sales Dashboard");
-        layout.shortTextWhenCompact(refreshButton, "⟳");
-        layout.shortTextWhenCompact(cancelButton, "✕");
+        refreshButton.setGraphic(Icons.of(Icons.REFRESH));           // line icons; text hidden on a phone
+        cancelButton.setGraphic(Icons.of(Icons.CLOSE));
+        layout.shortTextWhenCompact(refreshButton, "");
+        layout.shortTextWhenCompact(cancelButton, "");
         layout.attachPhoneToggle(phoneToggle);
         phoneToggle.textProperty().bind(Bindings.createStringBinding(() -> {
             String word = phoneToggle.isSelected() ? "Desktop" : "Phone";
             return layout.compactProperty().get() ? word : word + " view";
         }, phoneToggle.selectedProperty(), layout.compactProperty()));
+
+
+        // Shorter table headers on a phone, so none is cut down to "Quan…"
+        salesTable.getColumns().get(1).textProperty().bind(
+                Bindings.when(layout.compactProperty()).then("Qtr").otherwise("Quarter"));
+        quantityColumn.textProperty().bind(
+                Bindings.when(layout.compactProperty()).then("Qty ✎").otherwise("Quantity ✎"));
     }
 
     // One user action can fire several of the listeners above; Platform.runLater
