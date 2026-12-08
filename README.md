@@ -8,7 +8,7 @@ what-if growth scenario update every visual live. The layout adapts to a phone-s
 ## Running it
 
 | Need | Version |
-|---|---|
+|------|---------|
 | JDK | 17 or newer (built and tested on Temurin 21) |
 | IDE | Apache NetBeans 17 or newer (Maven support is built in) |
 | Internet | Needed the first time, so Maven can download JavaFX 21 and Gson |
@@ -66,7 +66,7 @@ src/main/resources/com/appds/salesdashboard/
 ## Checked against SGetSales.xlsx
 
 | Region | 2016 | 2017 | 2018 | Total |
-|---|---|---|---|---|
+|--------|------|------|------|-------|
 | America | 179 | 232 | 103 | 514 |
 | Asia | 669 | 829 | 850 | 2,348 |
 | Europe | 722 | 610 | 630 | 1,962 |
@@ -88,7 +88,7 @@ src/main/resources/com/appds/salesdashboard/
 ## Bubble chart: checked against the pivot
 
 | Region | Vehicle | 2017 | 2018 | Growth | Share of region 2018 |
-|---|---|---|---|---|---|
+|--------|---------|------|------|--------|----------------------|
 | America | Elise | 154 | 54 | −64.9% | 52% |
 | America | Evora | 67 | 31 | −53.7% | 30% |
 | America | Exige | 11 | 18 | +63.6% | 17% |

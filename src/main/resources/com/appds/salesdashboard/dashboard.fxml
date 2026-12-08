@@ -56,9 +56,9 @@
                 <Label fx:id="subtitleLabel" styleClass="subtitle"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <!-- Milestone 6b: shrink the window to phone size and back -->
+            <!-- Shrinks the window to phone size and back -->
             <ToggleButton fx:id="phoneToggle" text="Phone view" styleClass="chip" minWidth="-Infinity"/>
-            <!-- A drop-down of test switches + actions (Milestones 2-3) -->
+            <!-- A drop-down of test switches + actions (slow network, offline, damaged cache) -->
             <MenuButton fx:id="testMenu" text="Test modes">
                 <items>
                     <CheckMenuItem fx:id="slowNetworkItem" text="Simulate slow network (5s)"/>
@@ -134,7 +134,7 @@
                                     <RowConstraints/>
                                 </rowConstraints>
 
-                                <!-- The main chart (the "moment"): one bubble per region x vehicle -->
+                                <!-- The main chart: one bubble per region x vehicle -->
                                 <VBox fx:id="bubbleCard" styleClass="card, chart-card, hero-card" spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
                                     <HBox spacing="8" alignment="CENTER_LEFT">
                                         <Label text="Where are we growing?" styleClass="card-title" minWidth="0"/>

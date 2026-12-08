@@ -28,7 +28,7 @@ public class Main extends Application {
 
         Scene scene = new Scene(root, width, height);
         stage.setTitle("Vehicle Sales BI Dashboard");
-        stage.setMinWidth(360);   // small enough for the phone-style layout (Milestone 6b)
+        stage.setMinWidth(360);   // small enough for the phone-style layout
         stage.setMinHeight(600);
         stage.setScene(scene);
         stage.centerOnScreen();

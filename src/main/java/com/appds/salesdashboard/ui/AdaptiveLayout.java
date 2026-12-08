@@ -35,7 +35,7 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 /**
- * Mobile-style adaptive layout (Milestone 6b).
+ * Mobile-style adaptive layout: one set of controls, two arrangements (desktop / phone).
  *
  * FXML describes the DESKTOP layout. FXML has no "media queries", so this class
  * watches the window width and, below COMPACT_BELOW pixels, moves the very same

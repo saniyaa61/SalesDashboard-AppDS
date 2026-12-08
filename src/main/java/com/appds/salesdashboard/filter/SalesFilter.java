@@ -35,7 +35,7 @@ public class SalesFilter {
 
     // Recomputed whenever ANY of the dependencies changes
     private final ObjectBinding<Predicate<Sale>> predicate;
-    private final ObjectBinding<Predicate<Sale>> predicateIgnoringVehicle;   // for the pie chart (M6)
+    private final ObjectBinding<Predicate<Sale>> predicateIgnoringVehicle;   // for the donut and bubble charts
     private final BooleanBinding active;
 
     public SalesFilter() {

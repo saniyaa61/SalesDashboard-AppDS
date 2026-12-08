@@ -68,7 +68,7 @@
 }
 .card-title { -fx-font-size: 14px; -fx-font-weight: 600; -fx-text-fill: -ink; }
 
-/* Signature: the period stamp on every card ("2016 Q1 – 2018 Q4"), like a ledger date stamp */
+/* The period stamp on every card ("2016 Q1 – 2018 Q4"), like a ledger date stamp */
 .stamp {
     -fx-font-family: "Consolas";
     -fx-font-size: 11px;
@@ -287,7 +287,7 @@ VBox.card.tab-body { -fx-padding: 16; }
 .scroll-bar .thumb { -fx-background-color: -line-strong; -fx-background-radius: 4; -fx-background-insets: 2; }
 .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-opacity: 0; }
 
-/* ===================== Milestone 6b: phone layout =====================
+/* ===================== Phone layout =====================
    AdaptiveLayout sets the :compact pseudo-class on the root when the window is narrow */
 
 /* Bottom tab bar */

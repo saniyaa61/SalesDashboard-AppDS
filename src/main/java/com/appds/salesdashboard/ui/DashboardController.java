@@ -11,27 +11,29 @@ import com.appds.salesdashboard.filter.SalesFilter;
 import com.appds.salesdashboard.filter.WhatIfScenario;
 import com.appds.salesdashboard.model.Sale;
 import com.appds.salesdashboard.model.SaleRecord;
+
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import javafx.application.Platform;
+import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.IntegerBinding;
 import javafx.beans.binding.StringBinding;
-import java.util.Comparator;
-import javafx.scene.Node;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -39,6 +41,9 @@ import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.chart.AreaChart;
+import javafx.scene.chart.StackedBarChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -46,22 +51,21 @@ import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableRow;
-import javafx.scene.control.TableView;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.TilePane;
-import javafx.scene.control.ToggleButton;
-import javafx.scene.control.ToggleGroup;
-import javafx.scene.chart.AreaChart;
-import javafx.scene.chart.StackedBarChart;
-import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -87,7 +91,7 @@ public class DashboardController {
     @FXML private CheckMenuItem offlineItem;
     @FXML private ProgressIndicator loadingIndicator;
 
-    // Layout pieces moved around by AdaptiveLayout (Milestone 6b)
+    // Layout pieces moved around by AdaptiveLayout
     @FXML private BorderPane rootPane;
     @FXML private Label titleLabel;
     @FXML private Label subtitleLabel;
@@ -107,10 +111,10 @@ public class DashboardController {
     @FXML private VBox recordsCard;
     @FXML private HBox statusBar;
 
-    // Filter panel host (Milestone 5)
+    // Filter panel host
     @FXML private VBox filterHost;
 
-    // KPI tiles (Milestone 6)
+    // KPI tiles
     @FXML private Label totalUnitsLabel;
     @FXML private Label rowsLabel;
     @FXML private Label yoyLabel;
@@ -122,12 +126,12 @@ public class DashboardController {
     @FXML private Label whatIfLabel;
     @FXML private Label whatIfCaption;
 
-    // Dashboard tab (Milestone 6)
+    // Dashboard tab
     @FXML private StackedBarChart<String, Number> barChart;
     @FXML private AreaChart<String, Number> lineChart;     // quarterly trend (area + dashed what-if)
     @FXML private DonutChart pieChart;                     // vehicle mix
     @FXML private VBox vehicleList;
-    @FXML private RoundBubbleChart bubbleChart;            // growth bubbles (bonus chart)
+    @FXML private RoundBubbleChart bubbleChart;            // growth bubbles
     @FXML private Label bubbleNote;
     @FXML private Label bubbleHint;
     @FXML private TableView<ChartPresenter.PivotRow> pivotTable;
@@ -155,12 +159,12 @@ public class DashboardController {
     private final FilteredList<Sale> filtered = new FilteredList<>(sales, s -> true);
     private final SortedList<Sale> sorted = new SortedList<>(filtered);
 
-    // Milestone 5: filter + what-if STATE (the panel's controls are bound to these)
+    // Filter + what-if STATE (the panel's controls are bound to these)
     private final SalesFilter filter = new SalesFilter();
     private final WhatIfScenario whatIf = new WhatIfScenario();
     private FilterPanel filterPanel;
 
-    // Milestone 6: draws charts + pivot; redraws are coalesced into one per pulse
+    // Draws charts + pivot; redraws are coalesced into one per pulse
     private ChartPresenter chartPresenter;
     private boolean redrawQueued;
 
@@ -189,7 +193,7 @@ public class DashboardController {
     }
 
     // =====================================================================
-    //  Milestone 2-3: loading
+    //  Loading (networking, concurrency, offline fallback)
     // =====================================================================
 
     private void bindControlsToService() {
@@ -272,11 +276,11 @@ public class DashboardController {
     }
 
     // =====================================================================
-    //  Milestone 4: collections, bindings, CrUD
+    //  Collections, bindings, CrUD
     // =====================================================================
 
     private void setUpCollections() {
-        // All filter controls -> ONE predicate in SalesFilter -> the FilteredList (Milestone 5)
+        // All filter controls -> ONE predicate in SalesFilter -> the FilteredList
         filtered.predicateProperty().bind(filter.predicateProperty());
         searchField.textProperty().bindBidirectional(filter.searchTextProperty());
 
@@ -303,13 +307,13 @@ public class DashboardController {
     }
 
     // =====================================================================
-    //  Milestone 5: filtering controls + what-if
+    //  Filtering controls + what-if
     // =====================================================================
 
     private void setUpFilters() {
         filterPanel = new FilterPanel(filter, whatIf);
         filterHost.getChildren().setAll(filterPanel);
-        VBox.setVgrow(filterPanel, javafx.scene.layout.Priority.ALWAYS);   // the panel fills the card's full height
+        VBox.setVgrow(filterPanel, Priority.ALWAYS);   // the panel fills the card's full height
         filterPanel.disableProperty().bind(loadService.runningProperty());
 
         // Rebuild the controls when the data brings new values (e.g. a 2019 forecast row)
@@ -325,10 +329,10 @@ public class DashboardController {
         projectedColumn.visibleProperty().bind(whatIf.activeProperty());
         projectedColumn.setCellValueFactory(cell -> {
             Sale sale = cell.getValue();
-            List<javafx.beans.Observable> deps = new ArrayList<>(List.of(whatIf.dependencies()));
+            List<Observable> deps = new ArrayList<>(List.of(whatIf.dependencies()));
             deps.add(sale.quantityProperty());
             return Bindings.createObjectBinding(() -> whatIf.project(sale),
-                    deps.toArray(javafx.beans.Observable[]::new));
+                    deps.toArray(Observable[]::new));
         });
 
         // Quantity is editable: double-click, type, Enter. The converter rejects non-numbers.
@@ -377,7 +381,7 @@ public class DashboardController {
     };
 
     // =====================================================================
-    //  Milestone 6: KPI tiles, charts, pivot
+    //  KPI tiles, charts, pivot
     // =====================================================================
 
     private static final PseudoClass DOWN = PseudoClass.getPseudoClass("down");
@@ -406,9 +410,9 @@ public class DashboardController {
         bindTopTile(topVehicleLabel, topVehicleCaption, Sale::getVehicle);
 
         // What-if tile: depends on the visible rows AND the scenario's properties
-        List<javafx.beans.Observable> deps = new ArrayList<>(List.of(whatIf.dependencies()));
+        List<Observable> deps = new ArrayList<>(List.of(whatIf.dependencies()));
         deps.add(filtered);
-        javafx.beans.Observable[] whatIfDeps = deps.toArray(javafx.beans.Observable[]::new);
+        Observable[] whatIfDeps = deps.toArray(Observable[]::new);
         whatIfLabel.textProperty().bind(Bindings.createStringBinding(() -> whatIf.activeProperty().get()
                 ? String.format("%,d", whatIf.projectedTotal(filtered))
                 : "Off", whatIfDeps));
@@ -424,7 +428,7 @@ public class DashboardController {
     }
 
     // "Top X" tile: the biggest group and its share of the visible total
-    private void bindTopTile(Label value, Label caption, java.util.function.Function<Sale, String> key) {
+    private void bindTopTile(Label value, Label caption, Function<Sale, String> key) {
         value.textProperty().bind(Bindings.createStringBinding(() ->
                 SalesAnalytics.top(SalesAnalytics.totalsBy(filtered, key)).map(Map.Entry::getKey).orElse("–"), filtered));
         caption.textProperty().bind(Bindings.createStringBinding(() -> {
@@ -465,7 +469,7 @@ public class DashboardController {
     // The period the visible rows cover, e.g. "2016 Q1 – 2018 Q4" (a field, so it lives as long as the controller)
     private StringBinding periodText;
 
-    // Design signature: every card carries a small stamp of the period its numbers cover.
+    // Every card carries a small stamp of the period its numbers cover.
     // One binding feeds them all, so a filter changes every stamp at once.
     private void bindPeriodStamps() {
         Comparator<Sale> byPeriod = Comparator.comparingInt(Sale::getYear).thenComparingInt(Sale::getQtr);
@@ -489,7 +493,7 @@ public class DashboardController {
     }
 
     // =====================================================================
-    //  Milestone 6b: mobile-style adaptive layout
+    //  Mobile-style adaptive layout
     // =====================================================================
 
     private void setUpAdaptiveLayout() {
@@ -591,7 +595,7 @@ public class DashboardController {
     }
 
     // =====================================================================
-    //  Test modes menu (Milestone 3)
+    //  Test modes menu (demonstrates slow network, offline and cache recovery)
     // =====================================================================
 
     @FXML
